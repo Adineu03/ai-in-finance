@@ -1,0 +1,2816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Strategic Workflow for AI-Assisted Sub-Topic Selection</title>
+    <style>
+        /* ========== CSS RESET & BASE ========== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            /* Matte Light Theme Colors */
+            --bg-primary: #f5f5f5;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #e8e8e8;
+            --text-primary: #1a1a1a;
+            --text-secondary: #4a4a4a;
+            --text-muted: #6b6b6b;
+            --accent-primary: #2563eb;
+            --accent-secondary: #3b82f6;
+            --accent-light: #dbeafe;
+            --border-color: #d1d5db;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.07);
+            --shadow-lg: 0 10px 15px rgba(0,0,0,0.1);
+            
+            /* Phase Colors */
+            --phase-0: #6b7280;
+            --phase-1: #8b5cf6;
+            --phase-2: #06b6d4;
+            --phase-3: #10b981;
+            --phase-4: #f59e0b;
+            --phase-5: #ef4444;
+            --phase-6: #ec4899;
+            
+            /* Typography - Projector Optimized */
+            --font-main: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            --font-mono: 'Consolas', 'Monaco', monospace;
+            --font-size-base: 18px;
+            --line-height: 1.7;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            font-size: var(--font-size-base);
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: var(--line-height);
+            overflow-x: hidden;
+        }
+
+        /* ========== NAVIGATION ========== */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            z-index: 1000;
+            padding: 0.75rem 2rem;
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .nav-logo {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: var(--accent-primary);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 0.25rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .nav-link {
+            padding: 0.5rem 0.75rem;
+            text-decoration: none;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .nav-link:hover {
+            background: var(--accent-light);
+            color: var(--accent-primary);
+        }
+
+        .nav-link.active {
+            background: var(--accent-primary);
+            color: white;
+        }
+
+        .nav-phase {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 4px;
+        }
+
+        /* ========== SECTIONS ========== */
+        section {
+            min-height: 100vh;
+            padding: 6rem 2rem 4rem;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUp 0.6s ease forwards;
+        }
+
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .section-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .section-header {
+            margin-bottom: 3rem;
+            text-align: center;
+        }
+
+        .section-phase-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: white;
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.75rem;
+        }
+
+        .section-subtitle {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        /* ========== CARDS ========== */
+        .card {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-md);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-icon {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        /* ========== TABLES ========== */
+        .table-container {
+            overflow-x: auto;
+            margin: 1.5rem 0;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-secondary);
+        }
+
+        th {
+            background: var(--bg-tertiary);
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: var(--bg-primary);
+        }
+
+        /* ========== PROMPT BLOCKS ========== */
+        .prompt-card {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .prompt-label {
+            display: inline-block;
+            background: var(--accent-primary);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .prompt-content {
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            color: #e2e8f0;
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+
+        /* ========== CHECKPOINT BLOCKS ========== */
+        .checkpoint {
+            background: linear-gradient(135deg, var(--accent-light) 0%, #fef3c7 100%);
+            border-left: 4px solid var(--accent-primary);
+            border-radius: 0 12px 12px 0;
+            padding: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .checkpoint-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .checkpoint-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--accent-primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        .checkpoint-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        /* ========== GRID LAYOUTS ========== */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+        }
+
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+        }
+
+        @media (max-width: 1024px) {
+            .grid-3, .grid-4 {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .grid-2, .grid-3, .grid-4 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ========== LISTS ========== */
+        .styled-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .styled-list li {
+            padding: 0.75rem 0;
+            padding-left: 2rem;
+            position: relative;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .styled-list li:last-child {
+            border-bottom: none;
+        }
+
+        .styled-list li::before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: var(--accent-primary);
+            font-weight: bold;
+        }
+
+        /* ========== BADGES & TAGS ========== */
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .badge-primary {
+            background: var(--accent-light);
+            color: var(--accent-primary);
+        }
+
+        .badge-success {
+            background: #d1fae5;
+            color: #059669;
+        }
+
+        .badge-warning {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        /* ========== WEIGHT BAR (for criteria) ========== */
+        .weight-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin: 0.5rem 0;
+        }
+
+        .weight-bar-label {
+            min-width: 150px;
+            font-weight: 500;
+        }
+
+        .weight-bar-track {
+            flex: 1;
+            height: 24px;
+            background: var(--bg-tertiary);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .weight-bar-fill {
+            height: 100%;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 0.75rem;
+            color: white;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: width 0.5s ease;
+        }
+
+        /* ========== FLOW DIAGRAM STYLES ========== */
+        .workflow-diagram {
+            padding: 2rem;
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-md);
+            margin: 2rem 0;
+        }
+
+        .workflow-phases {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .workflow-phase {
+            flex: 1;
+            min-width: 140px;
+            text-align: center;
+            position: relative;
+        }
+
+        .workflow-phase-box {
+            padding: 1.25rem 1rem;
+            border-radius: 12px;
+            color: white;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            transition: transform 0.2s ease;
+        }
+
+        .workflow-phase-box:hover {
+            transform: scale(1.05);
+        }
+
+        .workflow-phase-number {
+            font-size: 0.75rem;
+            opacity: 0.9;
+            margin-bottom: 0.25rem;
+        }
+
+        .workflow-phase-name {
+            font-size: 0.95rem;
+        }
+
+        .workflow-arrow {
+            position: absolute;
+            right: -20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 1.5rem;
+        }
+
+        .workflow-checkpoint {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+        }
+
+        .workflow-checkpoint-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent-primary);
+            border-radius: 50%;
+        }
+
+        /* ========== TIMELINE ========== */
+        .timeline {
+            position: relative;
+            padding-left: 3rem;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 12px;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: linear-gradient(to bottom, var(--phase-1), var(--phase-6));
+            border-radius: 3px;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: 2rem;
+        }
+
+        .timeline-marker {
+            position: absolute;
+            left: -3rem;
+            width: 28px;
+            height: 28px;
+            background: var(--bg-secondary);
+            border: 3px solid var(--accent-primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--accent-primary);
+        }
+
+        .timeline-content {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 1.25rem;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .timeline-week {
+            font-weight: 700;
+            color: var(--accent-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        /* ========== COVER SECTION ========== */
+        #cover {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+        }
+
+        .cover-content {
+            max-width: 900px;
+        }
+
+        .cover-badge {
+            display: inline-block;
+            background: var(--accent-light);
+            color: var(--accent-primary);
+            padding: 0.5rem 1.25rem;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+        }
+
+        .cover-title {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            line-height: 1.2;
+            margin-bottom: 1.5rem;
+        }
+
+        .cover-subtitle {
+            font-size: 1.5rem;
+            color: var(--accent-primary);
+            font-weight: 600;
+            margin-bottom: 2rem;
+        }
+
+        .cover-team {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .cover-program {
+            font-size: 1rem;
+            color: var(--text-muted);
+        }
+
+        .cover-philosophy {
+            margin-top: 3rem;
+            padding: 1.5rem 2rem;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            border: 2px solid var(--accent-primary);
+            display: inline-block;
+        }
+
+        .cover-philosophy-text {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .cover-philosophy-highlight {
+            color: var(--accent-primary);
+        }
+
+        /* ========== UTILITY CLASSES ========== */
+        .text-center { text-align: center; }
+        .text-muted { color: var(--text-muted); }
+        .mt-1 { margin-top: 0.5rem; }
+        .mt-2 { margin-top: 1rem; }
+        .mt-3 { margin-top: 1.5rem; }
+        .mt-4 { margin-top: 2rem; }
+        .mb-1 { margin-bottom: 0.5rem; }
+        .mb-2 { margin-bottom: 1rem; }
+        .mb-3 { margin-bottom: 1.5rem; }
+        .mb-4 { margin-bottom: 2rem; }
+
+        /* ========== SCROLL INDICATOR ========== */
+        .scroll-indicator {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: var(--accent-primary);
+            z-index: 1001;
+            transition: width 0.1s ease;
+        }
+    </style>
+</head>
+<body>
+    <!-- Scroll Progress Indicator -->
+    <div class="scroll-indicator" id="scrollIndicator"></div>
+
+    <!-- Navigation -->
+    <nav>
+        <div class="nav-container">
+            <div class="nav-logo">AI Sub-Topic Selection</div>
+            <div class="nav-links">
+                <a href="#cover" class="nav-link active">Cover</a>
+                <a href="#executive-summary" class="nav-link">Summary</a>
+                <a href="#workflow-overview" class="nav-link">Workflow</a>
+                <a href="#phase-0" class="nav-link"><span class="nav-phase" style="background: var(--phase-0)"></span>P0</a>
+                <a href="#phase-1" class="nav-link"><span class="nav-phase" style="background: var(--phase-1)"></span>P1</a>
+                <a href="#phase-2" class="nav-link"><span class="nav-phase" style="background: var(--phase-2)"></span>P2</a>
+                <a href="#phase-3" class="nav-link"><span class="nav-phase" style="background: var(--phase-3)"></span>P3</a>
+                <a href="#phase-4" class="nav-link"><span class="nav-phase" style="background: var(--phase-4)"></span>P4</a>
+                <a href="#phase-5" class="nav-link"><span class="nav-phase" style="background: var(--phase-5)"></span>P5</a>
+                <a href="#phase-6" class="nav-link"><span class="nav-phase" style="background: var(--phase-6)"></span>P6</a>
+                <a href="#summary" class="nav-link">Tools</a>
+                <a href="#conclusion" class="nav-link">Conclusion</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- SECTION: Cover -->
+    <section id="cover">
+        <div class="cover-content">
+            <div class="cover-badge">MAIB Program | AI in Finance Course | Group Project</div>
+            <h1 class="cover-title">Strategic Workflow for<br>AI-Assisted Sub-Topic Selection</h1>
+            <p class="cover-subtitle">Back Office Automation in Finance</p>
+            <p class="cover-team"><strong>Team:</strong> Aditya Tripathi, Vidit, Jyothiswaroop</p>
+            <p class="cover-program">Master of AI in Business</p>
+            <div class="cover-philosophy">
+                <p class="cover-philosophy-text">Our philosophy: <span class="cover-philosophy-highlight">AI expands our thinking; humans direct it.</span></p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION: Executive Summary -->
+    <section id="executive-summary">
+        <div class="section-container">
+            <div class="section-header">
+                <h2 class="section-title">Executive Summary</h2>
+                <p class="section-subtitle">A methodical approach to narrowing down the broad domain of Back Office Automation into a focused, viable sub-topic</p>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <h3 class="card-title">
+                        <span class="card-icon" style="background: var(--accent-light); color: var(--accent-primary);">🎯</span>
+                        The Challenge
+                    </h3>
+                    <p>Rather than jumping to conclusions, we have designed a <strong>six-phase decision-making workflow</strong> that strategically leverages Large Language Models (LLMs) as assistive intelligence while preserving human judgment at critical decision points.</p>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title">
+                        <span class="card-icon" style="background: #d1fae5; color: #059669;">🤝</span>
+                        Our Approach
+                    </h3>
+                    <p>We use AI to <strong>expand our consideration set</strong>, provide structured analysis, and challenge our assumptions — but humans set the criteria, verify the outputs, and make the final call.</p>
+                </div>
+            </div>
+
+            <div class="card mt-4">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #fef3c7; color: #d97706;">⚡</span>
+                    Three Core Principles
+                </h3>
+                <div class="grid-3 mt-3">
+                    <div style="text-align: center; padding: 1.5rem; background: var(--bg-primary); border-radius: 12px;">
+                        <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">🔍</div>
+                        <h4 style="color: var(--text-primary); margin-bottom: 0.5rem;">AI for Breadth</h4>
+                        <p style="color: var(--text-secondary); font-size: 0.95rem;">LLMs surface options we'd miss; we evaluate them</p>
+                    </div>
+                    <div style="text-align: center; padding: 1.5rem; background: var(--bg-primary); border-radius: 12px;">
+                        <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">✅</div>
+                        <h4 style="color: var(--text-primary); margin-bottom: 0.5rem;">Trust but Verify</h4>
+                        <p style="color: var(--text-secondary); font-size: 0.95rem;">Every LLM output is treated as a hypothesis, not a fact</p>
+                    </div>
+                    <div style="text-align: center; padding: 1.5rem; background: var(--bg-primary); border-radius: 12px;">
+                        <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">📝</div>
+                        <h4 style="color: var(--text-primary); margin-bottom: 0.5rem;">Documented Reasoning</h4>
+                        <p style="color: var(--text-secondary); font-size: 0.95rem;">Our decision trail shows how we thought, not just what we chose</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION: Workflow Overview -->
+    <section id="workflow-overview">
+        <div class="section-container">
+            <div class="section-header">
+                <h2 class="section-title">Visual Workflow Overview</h2>
+                <p class="section-subtitle">A six-phase journey from broad exploration to focused decision</p>
+            </div>
+
+            <!-- Main Workflow Diagram -->
+            <div class="workflow-diagram">
+                <div class="workflow-phases">
+                    <!-- Phase 0 -->
+                    <div class="workflow-phase">
+                        <div class="workflow-phase-box" style="background: linear-gradient(135deg, var(--phase-0), #4b5563);">
+                            <div class="workflow-phase-number">PHASE 0</div>
+                            <div class="workflow-phase-name">Foundation</div>
+                        </div>
+                        <div class="workflow-checkpoint">
+                            <span class="workflow-checkpoint-dot"></span>
+                            Human Checkpoint
+                        </div>
+                        <span class="workflow-arrow">→</span>
+                    </div>
+
+                    <!-- Phase 1 -->
+                    <div class="workflow-phase">
+                        <div class="workflow-phase-box" style="background: linear-gradient(135deg, var(--phase-1), #7c3aed);">
+                            <div class="workflow-phase-number">PHASE 1</div>
+                            <div class="workflow-phase-name">Diverge</div>
+                        </div>
+                        <div class="workflow-checkpoint">
+                            <span class="workflow-checkpoint-dot"></span>
+                            Human Checkpoint
+                        </div>
+                        <span class="workflow-arrow">→</span>
+                    </div>
+
+                    <!-- Phase 2 -->
+                    <div class="workflow-phase">
+                        <div class="workflow-phase-box" style="background: linear-gradient(135deg, var(--phase-2), #0891b2);">
+                            <div class="workflow-phase-number">PHASE 2</div>
+                            <div class="workflow-phase-name">Cluster</div>
+                        </div>
+                        <div class="workflow-checkpoint">
+                            <span class="workflow-checkpoint-dot"></span>
+                            Human Checkpoint
+                        </div>
+                        <span class="workflow-arrow">→</span>
+                    </div>
+
+                    <!-- Phase 3 -->
+                    <div class="workflow-phase">
+                        <div class="workflow-phase-box" style="background: linear-gradient(135deg, var(--phase-3), #059669);">
+                            <div class="workflow-phase-number">PHASE 3</div>
+                            <div class="workflow-phase-name">Research</div>
+                        </div>
+                        <div class="workflow-checkpoint">
+                            <span class="workflow-checkpoint-dot"></span>
+                            Human Checkpoint
+                        </div>
+                        <span class="workflow-arrow">→</span>
+                    </div>
+
+                    <!-- Phase 4 -->
+                    <div class="workflow-phase">
+                        <div class="workflow-phase-box" style="background: linear-gradient(135deg, var(--phase-4), #d97706);">
+                            <div class="workflow-phase-number">PHASE 4</div>
+                            <div class="workflow-phase-name">Compare</div>
+                        </div>
+                        <div class="workflow-checkpoint">
+                            <span class="workflow-checkpoint-dot"></span>
+                            Human Checkpoint
+                        </div>
+                        <span class="workflow-arrow">→</span>
+                    </div>
+
+                    <!-- Phase 5 -->
+                    <div class="workflow-phase">
+                        <div class="workflow-phase-box" style="background: linear-gradient(135deg, var(--phase-5), #dc2626);">
+                            <div class="workflow-phase-number">PHASE 5</div>
+                            <div class="workflow-phase-name">Stress Test</div>
+                        </div>
+                        <div class="workflow-checkpoint">
+                            <span class="workflow-checkpoint-dot"></span>
+                            Human Checkpoint
+                        </div>
+                        <span class="workflow-arrow">→</span>
+                    </div>
+
+                    <!-- Phase 6 -->
+                    <div class="workflow-phase">
+                        <div class="workflow-phase-box" style="background: linear-gradient(135deg, var(--phase-6), #db2777);">
+                            <div class="workflow-phase-number">PHASE 6</div>
+                            <div class="workflow-phase-name">Decide</div>
+                        </div>
+                        <div class="workflow-checkpoint">
+                            <span class="workflow-checkpoint-dot"></span>
+                            Final Decision
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Phase Summary Cards -->
+            <div class="grid-3 mt-4">
+                <div class="card" style="border-top: 4px solid var(--phase-0);">
+                    <h4 style="color: var(--phase-0); margin-bottom: 0.5rem;">Phase 0: Foundation</h4>
+                    <p class="text-muted" style="font-size: 0.9rem;">Establish shared understanding, evaluation criteria, and constraints before engaging AI</p>
+                </div>
+                <div class="card" style="border-top: 4px solid var(--phase-1);">
+                    <h4 style="color: var(--phase-1); margin-bottom: 0.5rem;">Phase 1: Diverge</h4>
+                    <p class="text-muted" style="font-size: 0.9rem;">Generate exhaustive list of 30-50 potential sub-topics using LLM-assisted ideation</p>
+                </div>
+                <div class="card" style="border-top: 4px solid var(--phase-2);">
+                    <h4 style="color: var(--phase-2); margin-bottom: 0.5rem;">Phase 2: Cluster</h4>
+                    <p class="text-muted" style="font-size: 0.9rem;">Organize into logical clusters and filter down to 12-18 candidates</p>
+                </div>
+                <div class="card" style="border-top: 4px solid var(--phase-3);">
+                    <h4 style="color: var(--phase-3); margin-bottom: 0.5rem;">Phase 3: Research</h4>
+                    <p class="text-muted" style="font-size: 0.9rem;">Deep-dive research and validation to create 5-7 validated sub-topics</p>
+                </div>
+                <div class="card" style="border-top: 4px solid var(--phase-4);">
+                    <h4 style="color: var(--phase-4); margin-bottom: 0.5rem;">Phase 4: Compare</h4>
+                    <p class="text-muted" style="font-size: 0.9rem;">Systematic scoring against predefined criteria to rank top 3</p>
+                </div>
+                <div class="card" style="border-top: 4px solid var(--phase-5);">
+                    <h4 style="color: var(--phase-5); margin-bottom: 0.5rem;">Phase 5: Stress Test</h4>
+                    <p class="text-muted" style="font-size: 0.9rem;">Rigorous testing to surface hidden challenges and validate feasibility</p>
+                </div>
+            </div>
+
+            <!-- Final Decision Highlight -->
+            <div class="card mt-3" style="border: 2px solid var(--phase-6); background: linear-gradient(135deg, #fdf2f8, #fce7f3);">
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <div style="width: 60px; height: 60px; background: var(--phase-6); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.5rem;">🎯</div>
+                    <div>
+                        <h4 style="color: var(--phase-6); margin-bottom: 0.25rem;">Phase 6: Final Human Decision</h4>
+                        <p class="text-muted" style="font-size: 0.95rem;">Intentionally AI-free. After extensive AI-assisted exploration, the final decision must be a human one.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Funnel Visualization -->
+            <div class="card mt-4">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: var(--accent-light); color: var(--accent-primary);">📊</span>
+                    The Filtering Funnel
+                </h3>
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 2rem 0;">
+                    <div style="width: 100%; max-width: 600px; padding: 1rem; background: linear-gradient(135deg, var(--phase-1), #7c3aed); color: white; text-align: center; border-radius: 8px; font-weight: 600;">
+                        Phase 1: Long List → 30-50 Sub-topics
+                    </div>
+                    <div style="width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 15px solid var(--phase-1);"></div>
+                    <div style="width: 85%; max-width: 510px; padding: 1rem; background: linear-gradient(135deg, var(--phase-2), #0891b2); color: white; text-align: center; border-radius: 8px; font-weight: 600;">
+                        Phase 2: Medium List → 12-18 Sub-topics
+                    </div>
+                    <div style="width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 15px solid var(--phase-2);"></div>
+                    <div style="width: 70%; max-width: 420px; padding: 1rem; background: linear-gradient(135deg, var(--phase-3), #059669); color: white; text-align: center; border-radius: 8px; font-weight: 600;">
+                        Phase 3: Short List → 5-7 Sub-topics
+                    </div>
+                    <div style="width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 15px solid var(--phase-3);"></div>
+                    <div style="width: 55%; max-width: 330px; padding: 1rem; background: linear-gradient(135deg, var(--phase-4), #d97706); color: white; text-align: center; border-radius: 8px; font-weight: 600;">
+                        Phase 4: Top Candidates → 3 Sub-topics
+                    </div>
+                    <div style="width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 15px solid var(--phase-4);"></div>
+                    <div style="width: 40%; max-width: 240px; padding: 1rem; background: linear-gradient(135deg, var(--phase-6), #db2777); color: white; text-align: center; border-radius: 8px; font-weight: 700;">
+                        Phase 6: Final Selection → 1 Sub-topic
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION: Phase 0 -->
+    <section id="phase-0">
+        <div class="section-container">
+            <div class="section-header">
+                <div class="section-phase-badge" style="background: var(--phase-0);">
+                    <span>PHASE 0</span>
+                </div>
+                <h2 class="section-title">Foundational Understanding</h2>
+                <p class="section-subtitle">Before engaging any AI tools, we establish a shared mental model and evaluation criteria</p>
+            </div>
+
+            <!-- Objective -->
+            <div class="card" style="border-left: 4px solid var(--phase-0);">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #e5e7eb; color: var(--phase-0);">🎯</span>
+                    Objective
+                </h3>
+                <p>Establish a shared mental model of what "Back Office Automation" means in the financial services context and identify our evaluation criteria <strong>before</strong> engaging any AI tools.</p>
+            </div>
+
+            <!-- Activities -->
+            <h3 style="margin: 2rem 0 1rem; color: var(--text-primary);">Activities</h3>
+
+            <div class="grid-2">
+                <!-- Activity 0.1 -->
+                <div class="card">
+                    <h4 class="card-title">
+                        <span class="card-icon" style="background: #fef3c7; color: #d97706;">👥</span>
+                        0.1 Domain Definition Session (Human-Only)
+                    </h4>
+                    <p class="mb-2">The three of us will conduct a <strong>60-minute whiteboard session</strong> to:</p>
+                    <ul class="styled-list">
+                        <li>Define what we already know about back office operations</li>
+                        <li>Identify our collective knowledge gaps</li>
+                        <li>Establish initial evaluation criteria for sub-topic selection</li>
+                    </ul>
+                </div>
+
+                <!-- Activity 0.3 -->
+                <div class="card">
+                    <h4 class="card-title">
+                        <span class="card-icon" style="background: #fee2e2; color: #dc2626;">📋</span>
+                        0.3 Constraint Documentation
+                    </h4>
+                    <p class="mb-2">Document our project boundaries:</p>
+                    <ul class="styled-list">
+                        <li><strong>Project timeline:</strong> [X weeks]</li>
+                        <li><strong>Team expertise:</strong> Finance fundamentals, Python, basic ML</li>
+                        <li><strong>Resource constraints:</strong> No proprietary data access, limited compute</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Evaluation Criteria Framework -->
+            <div class="card mt-3">
+                <h4 class="card-title">
+                    <span class="card-icon" style="background: var(--accent-light); color: var(--accent-primary);">⚖️</span>
+                    0.2 Evaluation Criteria Framework
+                </h4>
+                <p class="mb-3">We pre-define the lens through which we evaluate all AI-generated suggestions:</p>
+
+                <!-- Visual Weight Bars -->
+                <div class="weight-bar">
+                    <span class="weight-bar-label">AI/ML Applicability</span>
+                    <div class="weight-bar-track">
+                        <div class="weight-bar-fill" style="width: 100%; background: linear-gradient(90deg, #8b5cf6, #a78bfa);">25%</div>
+                    </div>
+                </div>
+                <div class="weight-bar">
+                    <span class="weight-bar-label">Academic Relevance</span>
+                    <div class="weight-bar-track">
+                        <div class="weight-bar-fill" style="width: 80%; background: linear-gradient(90deg, #2563eb, #3b82f6);">20%</div>
+                    </div>
+                </div>
+                <div class="weight-bar">
+                    <span class="weight-bar-label">Data Availability</span>
+                    <div class="weight-bar-track">
+                        <div class="weight-bar-fill" style="width: 80%; background: linear-gradient(90deg, #10b981, #34d399);">20%</div>
+                    </div>
+                </div>
+                <div class="weight-bar">
+                    <span class="weight-bar-label">Industry Relevance</span>
+                    <div class="weight-bar-track">
+                        <div class="weight-bar-fill" style="width: 60%; background: linear-gradient(90deg, #f59e0b, #fbbf24);">15%</div>
+                    </div>
+                </div>
+                <div class="weight-bar">
+                    <span class="weight-bar-label">Feasibility</span>
+                    <div class="weight-bar-track">
+                        <div class="weight-bar-fill" style="width: 40%; background: linear-gradient(90deg, #ef4444, #f87171);">10%</div>
+                    </div>
+                </div>
+                <div class="weight-bar">
+                    <span class="weight-bar-label">Novelty</span>
+                    <div class="weight-bar-track">
+                        <div class="weight-bar-fill" style="width: 40%; background: linear-gradient(90deg, #ec4899, #f472b6);">10%</div>
+                    </div>
+                </div>
+
+                <!-- Criteria Table -->
+                <div class="table-container mt-3">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Criterion</th>
+                                <th>Weight</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>AI/ML Applicability</strong></td>
+                                <td><span class="badge badge-primary">25%</span></td>
+                                <td>Genuine scope for LLM/ML implementation</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Academic Relevance</strong></td>
+                                <td><span class="badge badge-primary">20%</span></td>
+                                <td>Alignment with AI in Finance course objectives</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Data Availability</strong></td>
+                                <td><span class="badge badge-primary">20%</span></td>
+                                <td>Access to datasets, case studies, or simulatable scenarios</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Industry Relevance</strong></td>
+                                <td><span class="badge badge-primary">15%</span></td>
+                                <td>Current pain points in real financial institutions</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Feasibility</strong></td>
+                                <td><span class="badge badge-primary">10%</span></td>
+                                <td>Achievable within project timeline and resources</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Novelty</strong></td>
+                                <td><span class="badge badge-primary">10%</span></td>
+                                <td>Not over-explored; room for original contribution</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Human Checkpoint #0 -->
+            <div class="checkpoint">
+                <div class="checkpoint-header">
+                    <div class="checkpoint-icon">✓</div>
+                    <div>
+                        <div class="checkpoint-title">Human Checkpoint #0</div>
+                    </div>
+                </div>
+                <p style="margin-bottom: 1rem;"><strong>Gate Question:</strong> <em>Do all three team members have a shared understanding of the domain boundaries and evaluation criteria?</em></p>
+                <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px;">
+                    <strong>Output:</strong> A one-page "Project Constitution" documenting our criteria, constraints, and domain understanding.
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION: Phase 1 -->
+    <section id="phase-1">
+        <div class="section-container">
+            <div class="section-header">
+                <div class="section-phase-badge" style="background: var(--phase-1);">
+                    <span>PHASE 1</span>
+                </div>
+                <h2 class="section-title">Divergent Exploration (Ideation)</h2>
+                <p class="section-subtitle">Generate an exhaustive, unfiltered list of potential sub-topics — breadth, not depth</p>
+            </div>
+
+            <!-- Objective -->
+            <div class="card" style="border-left: 4px solid var(--phase-1);">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #ede9fe; color: var(--phase-1);">🎯</span>
+                    Objective
+                </h3>
+                <p>Generate an exhaustive, unfiltered list of potential sub-topics within Back Office Automation. The goal is <strong>breadth, not depth</strong> — we want to surface options we might not have considered.</p>
+            </div>
+
+            <!-- LLM Selection -->
+            <div class="card mt-3">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #dbeafe; color: #2563eb;">🤖</span>
+                    1.1 LLM-Assisted Ideation
+                </h3>
+                <h4 style="margin: 1rem 0 0.75rem; color: var(--text-secondary);">LLM Selection for This Phase</h4>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>LLM Type</th>
+                                <th>Example</th>
+                                <th>Why This Phase</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Reasoning/General Purpose</strong></td>
+                                <td><span class="badge badge-primary">Claude Opus 4.5</span> <span class="badge badge-primary">GPT-5.2</span></td>
+                                <td>Broad knowledge, structured decomposition</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Creative/Exploratory</strong></td>
+                                <td><span class="badge badge-primary">Claude Opus 4.5</span> <span class="badge badge-primary">GPT-5.2</span> with high temperature</td>
+                                <td>Uncover non-obvious sub-domains</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Prompt Strategy -->
+            <h3 style="margin: 2rem 0 1rem; color: var(--text-primary);">Prompt Strategy: Hierarchical Decomposition</h3>
+
+            <!-- Prompt 1A -->
+            <div class="prompt-card">
+                <div class="prompt-label">Prompt 1A: Domain Mapping</div>
+                <div class="prompt-content">You are an expert in financial services operations. Decompose "Back Office
+Automation in Finance" into a comprehensive taxonomy.
+
+For each major category, provide:
+1. Sub-category name
+2. Brief description (1-2 sentences)
+3. Key processes involved
+4. Current pain points that automation could address
+
+Structure your response as a hierarchical outline covering at minimum:
+- Trade processing & settlement
+- Reconciliation operations
+- Regulatory reporting & compliance
+- Data management & validation
+- Client servicing operations
+- Risk operations
+- Fund accounting
+- Corporate actions processing
+
+Go beyond these if there are other significant areas.</div>
+            </div>
+
+            <!-- Prompt 1B -->
+            <div class="prompt-card">
+                <div class="prompt-label">Prompt 1B: Perspective Shifting</div>
+                <div class="prompt-content">I'm exploring Back Office Automation in Finance for an academic project
+focused on AI/LLM applications.
+
+Generate sub-topic ideas from three different perspectives:
+1. A Chief Operating Officer at an investment bank concerned with cost reduction
+2. A RegTech startup founder looking for underserved niches
+3. An academic researcher interested in novel AI applications
+
+For each perspective, suggest 5 specific problem statements that could
+be addressed through automation. Be specific — not "improve reconciliation"
+but "automating exception handling in tri-party repo reconciliation."</div>
+            </div>
+
+            <!-- Prompt 1C -->
+            <div class="prompt-card">
+                <div class="prompt-label">Prompt 1C: Technology-First Exploration</div>
+                <div class="prompt-content">Consider these AI/ML capabilities:
+- Large Language Models (document understanding, generation, reasoning)
+- Computer Vision / OCR
+- Anomaly Detection
+- Process Mining
+- Robotic Process Automation (RPA)
+- Natural Language Processing (classification, extraction, summarization)
+- Predictive Analytics
+
+For each capability, identify 3 specific back office processes in financial
+services where this technology could create significant value. Explain WHY
+each pairing makes sense.</div>
+            </div>
+
+            <!-- Prompt 1D -->
+            <div class="prompt-card">
+                <div class="prompt-label">Prompt 1D: Problem-First Exploration</div>
+                <div class="prompt-content">What are the top 15 operational inefficiencies, error-prone processes, or
+high-cost activities in financial services back offices that remain largely
+manual or semi-automated as of 2024?
+
+For each, explain:
+- Why it's still manual
+- What has prevented full automation
+- What recent AI advances might change this</div>
+            </div>
+
+            <!-- Non-LLM Tools -->
+            <div class="card mt-4">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #d1fae5; color: #059669;">🔧</span>
+                    1.2 Non-LLM Tools for Phase 1
+                </h3>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tool/Source</th>
+                                <th>Purpose</th>
+                                <th>Example Query</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Google Search</strong></td>
+                                <td>Identify industry terminology and current solutions</td>
+                                <td><code>"back office automation" financial services 2024 trends</code></td>
+                            </tr>
+                            <tr>
+                                <td><strong>LinkedIn</strong></td>
+                                <td>Find job postings revealing operational pain points</td>
+                                <td>Search: "Back Office Operations Manager" - read job descriptions</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Gartner/McKinsey</strong></td>
+                                <td>Industry reports on operations transformation</td>
+                                <td><code>site:mckinsey.com back office automation banking</code></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Reddit r/FinancialCareers</strong></td>
+                                <td>Practitioner frustrations and real-world context</td>
+                                <td><code>site:reddit.com back office operations manual processes</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h4 style="margin: 1.5rem 0 1rem; color: var(--text-secondary);">Example Browser Searches</h4>
+                <div class="grid-2">
+                    <div style="background: var(--bg-primary); padding: 1rem; border-radius: 8px; font-family: var(--font-mono); font-size: 0.85rem;">
+                        <div>1. "back office automation" + "financial services" + "2024 trends"</div>
+                        <div class="mt-1">2. "trade settlement" + "automation challenges" + "AI"</div>
+                        <div class="mt-1">3. "reconciliation" + "machine learning" + "banks"</div>
+                        <div class="mt-1">4. "regulatory reporting" + "NLP" + "compliance"</div>
+                    </div>
+                    <div style="background: var(--bg-primary); padding: 1rem; border-radius: 8px; font-family: var(--font-mono); font-size: 0.85rem;">
+                        <div>5. "operations transformation" + "investment management" + case study</div>
+                        <div class="mt-1">6. "back office" + "pain points" + "financial institutions" + survey</div>
+                        <div class="mt-1">7. site:arxiv.org "financial operations" + "natural language processing"</div>
+                        <div class="mt-1">8. "corporate actions" + "automation" + "STP rates"</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Human Checkpoint #1 -->
+            <div class="checkpoint">
+                <div class="checkpoint-header">
+                    <div class="checkpoint-icon">✓</div>
+                    <div>
+                        <div class="checkpoint-title">Human Checkpoint #1</div>
+                    </div>
+                </div>
+                
+                <h4 style="margin-bottom: 0.75rem;">Gate Questions:</h4>
+                <ul class="styled-list" style="margin-bottom: 1rem;">
+                    <li><em>Have we captured sub-topics that none of us had previously considered?</em></li>
+                    <li><em>Are there obvious gaps in the LLM outputs based on our domain knowledge?</em></li>
+                    <li><em>Did the LLM over-index on buzzwords vs. genuine operational problems?</em></li>
+                </ul>
+
+                <h4 style="margin-bottom: 0.75rem;">Human Actions:</h4>
+                <div class="grid-3" style="margin-bottom: 1rem;">
+                    <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">➕</div>
+                        <strong>Add</strong>
+                        <p style="font-size: 0.85rem; color: var(--text-muted);">Sub-topics from our own knowledge that LLMs missed</p>
+                    </div>
+                    <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🚩</div>
+                        <strong>Flag</strong>
+                        <p style="font-size: 0.85rem; color: var(--text-muted);">LLM suggestions that seem superficial or mischaracterized</p>
+                    </div>
+                    <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🔗</div>
+                        <strong>Merge</strong>
+                        <p style="font-size: 0.85rem; color: var(--text-muted);">Remove duplicates and merge overlapping concepts</p>
+                    </div>
+                </div>
+
+                <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px;">
+                    <strong>Output:</strong> A master list of <span class="badge badge-success">30-50 potential sub-topics</span> (the "Long List")
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION: Phase 2 -->
+    <section id="phase-2">
+        <div class="section-container">
+            <div class="section-header">
+                <div class="section-phase-badge" style="background: var(--phase-2);">
+                    <span>PHASE 2</span>
+                </div>
+                <h2 class="section-title">Clustering and Initial Filtering</h2>
+                <p class="section-subtitle">Organize the long list into logical clusters and apply first-pass filtering</p>
+            </div>
+
+            <!-- Objective -->
+            <div class="card" style="border-left: 4px solid var(--phase-2);">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #cffafe; color: var(--phase-2);">🎯</span>
+                    Objective
+                </h3>
+                <p>Organize the long list into logical clusters and apply first-pass filtering to eliminate clearly unsuitable options.</p>
+            </div>
+
+            <!-- LLM Selection -->
+            <div class="card mt-3">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #dbeafe; color: #2563eb;">🤖</span>
+                    2.1 LLM-Assisted Clustering
+                </h3>
+                <h4 style="margin: 1rem 0 0.75rem; color: var(--text-secondary);">LLM Selection for This Phase</h4>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>LLM Type</th>
+                                <th>Example</th>
+                                <th>Why This Phase</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Analytical/Structured</strong></td>
+                                <td><span class="badge badge-primary">Claude Opus 4.5</span> <span class="badge badge-primary">GPT-5.2</span></td>
+                                <td>Logical categorization, pattern recognition</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Prompt Strategy -->
+            <h3 style="margin: 2rem 0 1rem; color: var(--text-primary);">Prompt Strategy: Thematic Organization</h3>
+
+            <!-- Prompt 2A -->
+            <div class="prompt-card">
+                <div class="prompt-label">Prompt 2A: Cluster Generation</div>
+                <div class="prompt-content">Here is a list of 45 potential sub-topics within Back Office Automation
+in Finance:
+
+[INSERT LONG LIST]
+
+Please:
+1. Group these into 6-8 thematic clusters based on underlying operational
+   function or technology approach
+2. Name each cluster
+3. Identify any sub-topics that don't fit neatly (orphans)
+4. Flag any sub-topics that appear to be duplicates or subsets of others</div>
+            </div>
+
+            <!-- Prompt 2B -->
+            <div class="prompt-card">
+                <div class="prompt-label">Prompt 2B: Initial Feasibility Screen</div>
+                <div class="prompt-content">For each of the following sub-topics, provide a quick feasibility assessment
+for a graduate-level academic project (3-month timeline, no proprietary
+data access, team of 3 with Python/ML skills):
+
+Rate each on a scale of 1-5 for:
+- Data Availability (1=nearly impossible, 5=readily available)
+- Technical Complexity (1=requires PhD-level expertise, 5=achievable with
+  intermediate skills)
+- Scope Manageability (1=too broad for one project, 5=well-scoped)
+
+[INSERT CLUSTER OF SUB-TOPICS]
+
+Provide brief justification for each rating.</div>
+            </div>
+
+            <!-- Feasibility Rating Visual -->
+            <div class="card mt-3">
+                <h4 class="card-title">
+                    <span class="card-icon" style="background: #fef3c7; color: #d97706;">📊</span>
+                    Feasibility Rating Scale
+                </h4>
+                <div class="grid-3 mt-2">
+                    <div style="text-align: center;">
+                        <h5 style="color: var(--text-secondary); margin-bottom: 0.75rem;">Data Availability</h5>
+                        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted);">
+                            <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+                        </div>
+                        <div style="height: 8px; background: linear-gradient(90deg, #ef4444, #f59e0b, #10b981); border-radius: 4px;"></div>
+                        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
+                            <span>Impossible</span><span>Available</span>
+                        </div>
+                    </div>
+                    <div style="text-align: center;">
+                        <h5 style="color: var(--text-secondary); margin-bottom: 0.75rem;">Technical Complexity</h5>
+                        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted);">
+                            <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+                        </div>
+                        <div style="height: 8px; background: linear-gradient(90deg, #ef4444, #f59e0b, #10b981); border-radius: 4px;"></div>
+                        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
+                            <span>PhD-level</span><span>Intermediate</span>
+                        </div>
+                    </div>
+                    <div style="text-align: center;">
+                        <h5 style="color: var(--text-secondary); margin-bottom: 0.75rem;">Scope Manageability</h5>
+                        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted);">
+                            <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+                        </div>
+                        <div style="height: 8px; background: linear-gradient(90deg, #ef4444, #f59e0b, #10b981); border-radius: 4px;"></div>
+                        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
+                            <span>Too broad</span><span>Well-scoped</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Non-LLM Tools -->
+            <div class="card mt-3">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #d1fae5; color: #059669;">🔧</span>
+                    2.2 Non-LLM Validation for Phase 2
+                </h3>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tool/Source</th>
+                                <th>Purpose</th>
+                                <th>Example Query</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Kaggle</strong></td>
+                                <td>Check for existing datasets</td>
+                                <td><code>financial reconciliation dataset</code></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Papers With Code</strong></td>
+                                <td>Existing implementations</td>
+                                <td><code>trade settlement NLP</code></td>
+                            </tr>
+                            <tr>
+                                <td><strong>GitHub</strong></td>
+                                <td>Open-source projects in space</td>
+                                <td><code>back office automation finance</code></td>
+                            </tr>
+                            <tr>
+                                <td><strong>SEC EDGAR / European ESMA</strong></td>
+                                <td>Regulatory filing data availability</td>
+                                <td>Browse for structured data</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h4 style="margin: 1.5rem 0 1rem; color: var(--text-secondary);">Example Browser Searches</h4>
+                <div style="background: var(--bg-primary); padding: 1rem; border-radius: 8px; font-family: var(--font-mono); font-size: 0.85rem;">
+                    <div>1. site:kaggle.com "financial" + "operations" + dataset</div>
+                    <div class="mt-1">2. site:github.com "reconciliation" + "automation" + python</div>
+                    <div class="mt-1">3. "synthetic financial data" + "back office" + research</div>
+                    <div class="mt-1">4. "trade confirmation" + "dataset" + "machine learning"</div>
+                    <div class="mt-1">5. site:paperwithcode.com "financial document" + "NLP"</div>
+                </div>
+            </div>
+
+            <!-- Human Checkpoint #2 -->
+            <div class="checkpoint">
+                <div class="checkpoint-header">
+                    <div class="checkpoint-icon">✓</div>
+                    <div>
+                        <div class="checkpoint-title">Human Checkpoint #2</div>
+                    </div>
+                </div>
+                
+                <h4 style="margin-bottom: 0.75rem;">Gate Questions:</h4>
+                <ul class="styled-list" style="margin-bottom: 1rem;">
+                    <li><em>Do the clusters make intuitive sense, or did the LLM force-fit topics?</em></li>
+                    <li><em>Are the feasibility ratings realistic, or is the LLM being overly optimistic?</em></li>
+                    <li><em>Should we eliminate entire clusters based on our constraints?</em></li>
+                </ul>
+
+                <h4 style="margin-bottom: 0.75rem;">Human Actions:</h4>
+                <div class="grid-4" style="margin-bottom: 1rem;">
+                    <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🔄</div>
+                        <strong>Reorganize</strong>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">If LLM groupings feel artificial</p>
+                    </div>
+                    <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">⚡</div>
+                        <strong>Override</strong>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">Feasibility ratings based on actual skills</p>
+                    </div>
+                    <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">❌</div>
+                        <strong>Eliminate</strong>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">Sub-topics failing 2+ criteria</p>
+                    </div>
+                    <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">💡</div>
+                        <strong>Gut Check</strong>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">Are we excited about any clusters?</p>
+                    </div>
+                </div>
+
+                <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px;">
+                    <strong>Output:</strong> A "Medium List" of <span class="badge badge-success">12-18 sub-topics</span> organized into 4-5 clusters
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION: Phase 3 -->
+    <section id="phase-3">
+        <div class="section-container">
+            <div class="section-header">
+                <div class="section-phase-badge" style="background: var(--phase-3);">
+                    <span>PHASE 3</span>
+                </div>
+                <h2 class="section-title">Deep-Dive Research and Validation</h2>
+                <p class="section-subtitle">Conduct structured research to understand the landscape, existing solutions, and genuine gaps</p>
+            </div>
+
+            <!-- Objective -->
+            <div class="card" style="border-left: 4px solid var(--phase-3);">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #d1fae5; color: var(--phase-3);">🎯</span>
+                    Objective
+                </h3>
+                <p>For the medium list, conduct structured research to understand the landscape, existing solutions, and genuine gaps for each candidate sub-topic.</p>
+            </div>
+
+            <!-- LLM Selection -->
+            <div class="card mt-3">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #dbeafe; color: #2563eb;">🤖</span>
+                    3.1 LLM-Assisted Research
+                </h3>
+                <h4 style="margin: 1rem 0 0.75rem; color: var(--text-secondary);">LLM Selection for This Phase</h4>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>LLM Type</th>
+                                <th>Example</th>
+                                <th>Why This Phase</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Research-Focused</strong></td>
+                                <td><span class="badge badge-primary">Perplexity AI</span> <span class="badge badge-primary">Claude Opus 4.5</span></td>
+                                <td>Citation-grounded responses, web-connected</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Summarization</strong></td>
+                                <td><span class="badge badge-primary">Claude Opus 4.5</span> <span class="badge badge-primary">GPT-5.2</span></td>
+                                <td>Digest lengthy reports/papers</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Prompt Strategy -->
+            <h3 style="margin: 2rem 0 1rem; color: var(--text-primary);">Prompt Strategy: Landscape Analysis</h3>
+
+            <!-- Prompt 3A -->
+            <div class="prompt-card">
+                <div class="prompt-label">Prompt 3A: Competitive Landscape</div>
+                <div class="prompt-content">For the sub-topic "[SPECIFIC SUB-TOPIC]" in financial services back office
+automation:
+
+1. What commercial solutions currently exist? Name specific vendors.
+2. What academic research has been published in the last 3 years?
+3. What are the limitations of current approaches?
+4. Where is there still a gap between current solutions and ideal state?
+5. What recent technological advances (especially in LLMs) might enable
+   new approaches?
+
+Cite specific sources where possible.</div>
+            </div>
+
+            <!-- Prompt 3B -->
+            <div class="prompt-card">
+                <div class="prompt-label">Prompt 3B: Use Case Deep Dive</div>
+                <div class="prompt-content">Describe in detail how [SPECIFIC SUB-TOPIC] works operationally in a
+typical financial institution:
+
+1. Step-by-step process flow
+2. Systems and data sources involved
+3. Where do humans currently intervene?
+4. What are the error rates and associated costs?
+5. What would "full automation" look like?
+6. What are the barriers to achieving this?
+
+Be specific to financial services — not generic business operations.</div>
+            </div>
+
+            <!-- Prompt 3C -->
+            <div class="prompt-card">
+                <div class="prompt-label">Prompt 3C: Academic Angle Exploration</div>
+                <div class="prompt-content">I'm considering [SPECIFIC SUB-TOPIC] for an academic project in an AI
+in Finance course.
+
+1. What research questions remain unanswered in this space?
+2. What methodological approaches have been used in similar research?
+3. What would constitute a novel contribution vs. replication of
+   existing work?
+4. What public datasets or simulation approaches could support this research?</div>
+            </div>
+
+            <!-- Non-LLM Tools -->
+            <div class="card mt-3">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #d1fae5; color: #059669;">🔧</span>
+                    3.2 Non-LLM Research for Phase 3
+                </h3>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tool/Source</th>
+                                <th>Purpose</th>
+                                <th>Example Query</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Google Scholar</strong></td>
+                                <td>Academic literature review</td>
+                                <td><code>"trade reconciliation" + "machine learning"</code></td>
+                            </tr>
+                            <tr>
+                                <td><strong>SSRN</strong></td>
+                                <td>Working papers in finance</td>
+                                <td><code>back office automation</code></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Industry Reports</strong></td>
+                                <td>Market sizing, trends</td>
+                                <td><code>Celent back office automation report</code></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Company Websites</strong></td>
+                                <td>Vendor capability analysis</td>
+                                <td>Review products from Symphony AyasdiAI, Duco, etc.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Regulatory Bodies</strong></td>
+                                <td>Compliance requirements</td>
+                                <td><code>CFTC reporting requirements automated</code></td>
+                            </tr>
+                            <tr>
+                                <td><strong>YouTube</strong></td>
+                                <td>Conference talks, demos</td>
+                                <td><code>"back office" "operations" conference 2024</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h4 style="margin: 1.5rem 0 1rem; color: var(--text-secondary);">Example Browser Searches</h4>
+                <div style="background: var(--bg-primary); padding: 1rem; border-radius: 8px; font-family: var(--font-mono); font-size: 0.85rem;">
+                    <div>1. site:scholar.google.com "reconciliation exception" + "machine learning"</div>
+                    <div class="mt-1">2. site:ssrn.com "back office" + "financial services" + "automation"</div>
+                    <div class="mt-1">3. "Duco reconciliation" OR "SmartStream" + capabilities + AI</div>
+                    <div class="mt-1">4. "MiFID II" + "transaction reporting" + "automation challenges"</div>
+                    <div class="mt-1">5. "straight-through processing" + "rates" + "industry benchmark"</div>
+                    <div class="mt-1">6. site:bis.org "operational risk" + "automation"</div>
+                    <div class="mt-1">7. "DTCC" + "settlement" + "automation" + "blockchain"</div>
+                </div>
+            </div>
+
+            <!-- Research Documentation Template -->
+            <div class="card mt-4">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #fef3c7; color: #d97706;">📝</span>
+                    3.3 Research Documentation Template
+                </h3>
+                <p class="mb-3">For each sub-topic in our medium list, we will complete:</p>
+
+                <!-- Visual Research Card Template -->
+                <div style="background: var(--bg-primary); border: 2px dashed var(--border-color); border-radius: 12px; padding: 1.5rem;">
+                    <div style="text-align: center; margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--accent-primary);">SUB-TOPIC RESEARCH CARD</h4>
+                    </div>
+                    
+                    <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                        <strong>Sub-Topic Name:</strong> <span style="color: var(--text-muted);">_________________________________</span>
+                    </div>
+
+                    <div class="grid-3" style="gap: 1rem;">
+                        <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px;">
+                            <h5 style="color: var(--phase-2); margin-bottom: 0.75rem;">📊 LANDSCAPE</h5>
+                            <ul style="font-size: 0.9rem; color: var(--text-secondary); list-style: none; padding: 0;">
+                                <li>• Existing Solutions</li>
+                                <li>• Key Vendors</li>
+                                <li>• Academic Papers Found</li>
+                            </ul>
+                        </div>
+                        <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px;">
+                            <h5 style="color: var(--phase-3); margin-bottom: 0.75rem;">💡 OPPORTUNITY</h5>
+                            <ul style="font-size: 0.9rem; color: var(--text-secondary); list-style: none; padding: 0;">
+                                <li>• Gap Identified</li>
+                                <li>• Why Now (Tech Enablers)</li>
+                                <li>• Potential AI/LLM Application</li>
+                            </ul>
+                        </div>
+                        <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px;">
+                            <h5 style="color: var(--phase-5); margin-bottom: 0.75rem;">⚙️ FEASIBILITY</h5>
+                            <ul style="font-size: 0.9rem; color: var(--text-secondary); list-style: none; padding: 0;">
+                                <li>• Data Sources Identified</li>
+                                <li>• Technical Approach</li>
+                                <li>• Key Risks</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; margin-top: 1rem;">
+                        <h5 style="color: var(--text-secondary); margin-bottom: 0.5rem;">📚 SOURCES</h5>
+                        <span style="font-size: 0.9rem; color: var(--text-muted);">[List of URLs, papers, reports consulted]</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Human Checkpoint #3 -->
+            <div class="checkpoint">
+                <div class="checkpoint-header">
+                    <div class="checkpoint-icon">✓</div>
+                    <div>
+                        <div class="checkpoint-title">Human Checkpoint #3</div>
+                    </div>
+                </div>
+                
+                <h4 style="margin-bottom: 0.75rem;">Gate Questions:</h4>
+                <ul class="styled-list" style="margin-bottom: 1rem;">
+                    <li><em>Did our research reveal that any sub-topic is saturated (no room for contribution)?</em></li>
+                    <li><em>Did we discover any sub-topic is more promising than initially thought?</em></li>
+                    <li><em>Are we finding consistent, credible data — or are sources contradictory?</em></li>
+                    <li><em>Is the LLM "hallucinating" vendor names or paper titles we can't verify?</em></li>
+                </ul>
+
+                <h4 style="margin-bottom: 0.75rem;">Human Actions:</h4>
+                <div class="grid-4" style="margin-bottom: 1rem;">
+                    <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🔍</div>
+                        <strong>Verify</strong>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">Cross-check all LLM-cited sources</p>
+                    </div>
+                    <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🤝</div>
+                        <strong>Reality Check</strong>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">Speak to 1-2 industry contacts</p>
+                    </div>
+                    <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">✂️</div>
+                        <strong>Prune</strong>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">Eliminate blocking issues</p>
+                    </div>
+                    <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">⬆️</div>
+                        <strong>Promote</strong>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">Elevate stronger potential</p>
+                    </div>
+                </div>
+
+                <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px;">
+                    <strong>Output:</strong> A "Short List" of <span class="badge badge-success">5-7 validated sub-topics</span> with completed research cards
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION: Phase 4 -->
+    <section id="phase-4">
+        <div class="section-container">
+            <div class="section-header">
+                <div class="section-phase-badge" style="background: var(--phase-4);">
+                    <span>PHASE 4</span>
+                </div>
+                <h2 class="section-title">Comparative Analysis and Scoring</h2>
+                <p class="section-subtitle">Systematically compare shortlisted sub-topics against predefined criteria</p>
+            </div>
+
+            <!-- Objective -->
+            <div class="card" style="border-left: 4px solid var(--phase-4);">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #fef3c7; color: var(--phase-4);">🎯</span>
+                    Objective
+                </h3>
+                <p>Systematically compare shortlisted sub-topics against our predefined criteria using both quantitative scoring and qualitative AI-assisted analysis.</p>
+            </div>
+
+            <!-- LLM Selection -->
+            <div class="card mt-3">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #dbeafe; color: #2563eb;">🤖</span>
+                    4.1 LLM-Assisted Comparison
+                </h3>
+                <h4 style="margin: 1rem 0 0.75rem; color: var(--text-secondary);">LLM Selection for This Phase</h4>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>LLM Type</th>
+                                <th>Example</th>
+                                <th>Why This Phase</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Reasoning-Heavy</strong></td>
+                                <td><span class="badge badge-primary">Claude Opus 4.5</span> <span class="badge badge-primary">GPT-5.2</span></td>
+                                <td>Multi-criteria analysis, trade-off reasoning</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Prompt Strategy -->
+            <h3 style="margin: 2rem 0 1rem; color: var(--text-primary);">Prompt Strategy: Structured Evaluation</h3>
+
+            <!-- Prompt 4A -->
+            <div class="prompt-card">
+                <div class="prompt-label">Prompt 4A: Criteria-Based Scoring Request</div>
+                <div class="prompt-content">I am evaluating 6 potential sub-topics for an academic project on AI in
+Back Office Automation. Here are my evaluation criteria and weights:
+
+- Academic Relevance (20%): Alignment with AI in Finance curriculum
+- AI/ML Applicability (25%): Genuine, non-trivial use of LLMs or ML
+- Data Availability (20%): Accessible datasets or simulatable scenarios
+- Industry Relevance (15%): Addresses real pain points
+- Feasibility (10%): Achievable in 3 months by 3 students
+- Novelty (10%): Room for original contribution
+
+Here are the 6 sub-topics with research summaries:
+
+[INSERT RESEARCH CARDS]
+
+For each sub-topic, provide:
+1. Score (1-10) for each criterion with one-sentence justification
+2. Overall weighted score
+3. Key strength
+4. Key risk
+
+Present as a comparison table.</div>
+            </div>
+
+            <!-- Prompt 4B -->
+            <div class="prompt-card">
+                <div class="prompt-label">Prompt 4B: Trade-off Analysis</div>
+                <div class="prompt-content">Given these 6 sub-topics and their scores:
+
+[INSERT SCORING TABLE]
+
+Analyze the trade-offs:
+1. Which sub-topic has the best balance across all criteria?
+2. Which sub-topic has the highest upside but highest risk?
+3. Which sub-topic is the "safe choice" — solid but perhaps less exciting?
+4. Are there any sub-topics that dominate others (better on all criteria)?
+5. What would you recommend as the top 3, and why?
+
+Reason through this step-by-step.</div>
+            </div>
+
+            <!-- Prompt 4C -->
+            <div class="prompt-card">
+                <div class="prompt-label">Prompt 4C: Devil's Advocate</div>
+                <div class="prompt-content">I am leaning toward selecting [SUB-TOPIC X] for my project.
+
+Play devil's advocate. Give me the strongest possible argument for why
+this is a BAD choice. Consider:
+- Hidden complexity I might be underestimating
+- Data availability challenges
+- Risk of the project becoming a "toy example" without real impact
+- Possibility that this is already well-solved
+- Any other concerns
+
+Be harsh but constructive.</div>
+            </div>
+
+            <!-- Non-LLM Tools -->
+            <div class="card mt-3">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #d1fae5; color: #059669;">🔧</span>
+                    4.2 Non-LLM Comparative Tools
+                </h3>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tool/Method</th>
+                                <th>Purpose</th>
+                                <th>Application</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Spreadsheet Scoring Matrix</strong></td>
+                                <td>Quantitative comparison</td>
+                                <td>Each member independently scores, then we average</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Decision Matrix (Human)</strong></td>
+                                <td>Visualize trade-offs</td>
+                                <td>Plot sub-topics on 2×2 matrices (e.g., Impact vs. Feasibility)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>SWOT Analysis</strong></td>
+                                <td>Structured qualitative assessment</td>
+                                <td>Per sub-topic: Strengths, Weaknesses, Opportunities, Threats</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Visual: 2x2 Matrix Example -->
+            <div class="card mt-3">
+                <h4 class="card-title">
+                    <span class="card-icon" style="background: #fef3c7; color: #d97706;">📊</span>
+                    Decision Matrix Visualization
+                </h4>
+                <div style="display: flex; justify-content: center; padding: 1rem;">
+                    <div style="position: relative; width: 400px; height: 400px; background: var(--bg-primary); border-radius: 12px;">
+                        <!-- Axes -->
+                        <div style="position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--border-color);"></div>
+                        <div style="position: absolute; top: 50%; left: 0; right: 0; height: 2px; background: var(--border-color);"></div>
+                        
+                        <!-- Labels -->
+                        <div style="position: absolute; top: 10px; left: 50%; transform: translateX(-50%); font-weight: 600; color: var(--text-secondary);">High Impact</div>
+                        <div style="position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); font-weight: 600; color: var(--text-secondary);">Low Impact</div>
+                        <div style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%) rotate(-90deg); font-weight: 600; color: var(--text-secondary);">Hard</div>
+                        <div style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%) rotate(90deg); font-weight: 600; color: var(--text-secondary);">Easy</div>
+                        
+                        <!-- Quadrant Labels -->
+                        <div style="position: absolute; top: 25%; left: 25%; transform: translate(-50%, -50%); text-align: center;">
+                            <div style="font-size: 1.5rem;">🎯</div>
+                            <div style="font-size: 0.8rem; color: var(--phase-4); font-weight: 600;">Strategic</div>
+                            <div style="font-size: 0.7rem; color: var(--text-muted);">High value, needs effort</div>
+                        </div>
+                        <div style="position: absolute; top: 25%; right: 25%; transform: translate(50%, -50%); text-align: center;">
+                            <div style="font-size: 1.5rem;">⭐</div>
+                            <div style="font-size: 0.8rem; color: var(--phase-3); font-weight: 600;">Quick Wins</div>
+                            <div style="font-size: 0.7rem; color: var(--text-muted);">High value, easy</div>
+                        </div>
+                        <div style="position: absolute; bottom: 25%; left: 25%; transform: translate(-50%, 50%); text-align: center;">
+                            <div style="font-size: 1.5rem;">❌</div>
+                            <div style="font-size: 0.8rem; color: var(--phase-5); font-weight: 600;">Avoid</div>
+                            <div style="font-size: 0.7rem; color: var(--text-muted);">Low value, hard</div>
+                        </div>
+                        <div style="position: absolute; bottom: 25%; right: 25%; transform: translate(50%, 50%); text-align: center;">
+                            <div style="font-size: 1.5rem;">📋</div>
+                            <div style="font-size: 0.8rem; color: var(--phase-2); font-weight: 600;">Fill-ins</div>
+                            <div style="font-size: 0.7rem; color: var(--text-muted);">Low value, easy</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Human Checkpoint #4 -->
+            <div class="checkpoint">
+                <div class="checkpoint-header">
+                    <div class="checkpoint-icon">✓</div>
+                    <div>
+                        <div class="checkpoint-title">Human Checkpoint #4</div>
+                    </div>
+                </div>
+                
+                <h4 style="margin-bottom: 0.75rem;">Gate Questions:</h4>
+                <ul class="styled-list" style="margin-bottom: 1rem;">
+                    <li><em>Do we agree with the LLM's scoring, or does it miss nuances we see?</em></li>
+                    <li><em>Is the LLM biased toward certain "buzzword" topics?</em></li>
+                    <li><em>Are we being swayed by interesting-sounding topics vs. genuinely feasible ones?</em></li>
+                    <li><em>What does our gut say vs. what the numbers say?</em></li>
+                </ul>
+
+                <h4 style="margin-bottom: 0.75rem;">Human Actions:</h4>
+                <div class="grid-4" style="margin-bottom: 1rem;">
+                    <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">👤</div>
+                        <strong>Independent</strong>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">Each member scores without seeing others</p>
+                    </div>
+                    <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">⚖️</div>
+                        <strong>Calibrate</strong>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">Compare scores, discuss divergence</p>
+                    </div>
+                    <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">📝</div>
+                        <strong>Override</strong>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">Document disagreements with LLM</p>
+                    </div>
+                    <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">❤️</div>
+                        <strong>Interest Check</strong>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">2/3 must be excited about top choices</p>
+                    </div>
+                </div>
+
+                <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px;">
+                    <strong>Output:</strong> Ranked list of <span class="badge badge-success">top 3 sub-topics</span> with detailed scoring rationale
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION: Phase 5 -->
+    <section id="phase-5">
+        <div class="section-container">
+            <div class="section-header">
+                <div class="section-phase-badge" style="background: var(--phase-5);">
+                    <span>PHASE 5</span>
+                </div>
+                <h2 class="section-title">Stress-Testing and Feasibility Validation</h2>
+                <p class="section-subtitle">Rigorously stress-test top candidates to surface hidden challenges</p>
+            </div>
+
+            <!-- Objective -->
+            <div class="card" style="border-left: 4px solid var(--phase-5);">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #fee2e2; color: var(--phase-5);">🎯</span>
+                    Objective
+                </h3>
+                <p>Before final commitment, rigorously stress-test our top 3 candidates to surface hidden challenges and validate feasibility through targeted investigation.</p>
+            </div>
+
+            <!-- LLM Selection -->
+            <div class="card mt-3">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #dbeafe; color: #2563eb;">🤖</span>
+                    5.1 LLM-Assisted Stress Testing
+                </h3>
+                <h4 style="margin: 1rem 0 0.75rem; color: var(--text-secondary);">LLM Selection for This Phase</h4>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>LLM Type</th>
+                                <th>Example</th>
+                                <th>Why This Phase</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Adversarial Reasoning</strong></td>
+                                <td><span class="badge badge-primary">Claude Opus 4.5</span> <span class="badge badge-primary">GPT-5.2</span></td>
+                                <td>Challenge assumptions, find weaknesses</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Technical/Code-Aware</strong></td>
+                                <td><span class="badge badge-primary">Claude Opus 4.5</span> <span class="badge badge-primary">GPT-5.2</span></td>
+                                <td>Assess implementation complexity</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Prompt Strategy -->
+            <h3 style="margin: 2rem 0 1rem; color: var(--text-primary);">Prompt Strategy: Assumption Testing</h3>
+
+            <!-- Prompt 5A -->
+            <div class="prompt-card">
+                <div class="prompt-label">Prompt 5A: Pre-Mortem Analysis</div>
+                <div class="prompt-content">Imagine it is 3 months from now. Our team selected [SUB-TOPIC X] for our
+AI in Finance project, and the project failed badly.
+
+Write a post-mortem explaining:
+1. What went wrong?
+2. What assumptions did we make that turned out to be false?
+3. What obstacles did we underestimate?
+4. What external factors derailed the project?
+5. What warning signs should we have noticed at the selection stage?
+
+Be specific and realistic.</div>
+            </div>
+
+            <!-- Prompt 5B -->
+            <div class="prompt-card">
+                <div class="prompt-label">Prompt 5B: Technical Feasibility Probe</div>
+                <div class="prompt-content">For a project on [SUB-TOPIC X], we plan to build a prototype that:
+[DESCRIBE INTENDED APPROACH]
+
+As a senior ML engineer, assess:
+1. What are the key technical components required?
+2. What skills and tools are needed?
+3. What are the most technically challenging aspects?
+4. How long would each major component take for intermediate-level developers?
+5. What corners could we cut for an academic prototype vs. production system?
+6. What open-source libraries or pre-trained models could we leverage?</div>
+            </div>
+
+            <!-- Prompt 5C -->
+            <div class="prompt-card">
+                <div class="prompt-label">Prompt 5C: Data Reality Check</div>
+                <div class="prompt-content">For [SUB-TOPIC X], we believe we can use the following data sources:
+[LIST HYPOTHESIZED DATA SOURCES]
+
+Critically assess:
+1. Are these data sources actually accessible (cost, permissions, format)?
+2. What would we realistically be able to obtain vs. what is ideal?
+3. If data is limited, what synthetic data generation approaches could work?
+4. Are there any proxy datasets that could substitute?
+5. What would a "minimum viable dataset" look like for this project?</div>
+            </div>
+
+            <!-- Non-LLM Tools -->
+            <div class="card mt-3">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #d1fae5; color: #059669;">🔧</span>
+                    5.2 Non-LLM Validation for Phase 5
+                </h3>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tool/Method</th>
+                                <th>Purpose</th>
+                                <th>Application</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>GitHub/Kaggle Deep Dive</strong></td>
+                                <td>Verify data/code exists</td>
+                                <td>Attempt to actually download and inspect</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Rapid Prototype Test</strong></td>
+                                <td>Technical proof of concept</td>
+                                <td>Spend 2-3 hours attempting a small technical task</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Professor/TA Consultation</strong></td>
+                                <td>Academic feasibility check</td>
+                                <td>Present top 3, get feedback</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Peer Review</strong></td>
+                                <td>External perspective</td>
+                                <td>Ask classmates to critique our choices</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h4 style="margin: 1.5rem 0 1rem; color: var(--text-secondary);">Example Browser Searches for Validation</h4>
+                <div style="background: var(--bg-primary); padding: 1rem; border-radius: 8px; font-family: var(--font-mono); font-size: 0.85rem;">
+                    <div>1. [specific dataset name] + download + format</div>
+                    <div class="mt-1">2. "error rate" OR "accuracy" + [specific task] + state-of-the-art</div>
+                    <div class="mt-1">3. [specific vendor] API documentation</div>
+                    <div class="mt-1">4. tutorial + [specific technical approach] + python</div>
+                    <div class="mt-1">5. [specific sub-topic] + "didn't work" OR "challenges" OR "lessons learned"</div>
+                </div>
+            </div>
+
+            <!-- Rapid Feasibility Sprints -->
+            <div class="card mt-4">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #fef3c7; color: #d97706;">⚡</span>
+                    5.3 Rapid Feasibility Sprints
+                </h3>
+                <p class="mb-3">For each of our top 3, we allocate <strong>2-3 hours</strong> to a "spike" activity:</p>
+
+                <div class="grid-3">
+                    <div style="background: linear-gradient(135deg, var(--phase-1), #7c3aed); color: white; padding: 1.5rem; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 2rem; margin-bottom: 0.5rem;">📊</div>
+                        <h4 style="margin-bottom: 0.5rem;">Candidate A</h4>
+                        <p style="font-size: 0.9rem; opacity: 0.9;">Attempt to download and explore one relevant dataset</p>
+                    </div>
+                    <div style="background: linear-gradient(135deg, var(--phase-3), #059669); color: white; padding: 1.5rem; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 2rem; margin-bottom: 0.5rem;">🤖</div>
+                        <h4 style="margin-bottom: 0.5rem;">Candidate B</h4>
+                        <p style="font-size: 0.9rem; opacity: 0.9;">Run a basic NLP model on a sample document type</p>
+                    </div>
+                    <div style="background: linear-gradient(135deg, var(--phase-4), #d97706); color: white; padding: 1.5rem; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 2rem; margin-bottom: 0.5rem;">🗺️</div>
+                        <h4 style="margin-bottom: 0.5rem;">Candidate C</h4>
+                        <p style="font-size: 0.9rem; opacity: 0.9;">Map out data pipeline architecture on paper</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Human Checkpoint #5 -->
+            <div class="checkpoint">
+                <div class="checkpoint-header">
+                    <div class="checkpoint-icon">✓</div>
+                    <div>
+                        <div class="checkpoint-title">Human Checkpoint #5</div>
+                    </div>
+                </div>
+                
+                <h4 style="margin-bottom: 0.75rem;">Gate Questions:</h4>
+                <ul class="styled-list" style="margin-bottom: 1rem;">
+                    <li><em>Did the pre-mortem reveal risks we hadn't considered?</em></li>
+                    <li><em>Did our spike activities succeed or fail? What did we learn?</em></li>
+                    <li><em>Do we still believe our top choice is feasible after stress-testing?</em></li>
+                    <li><em>What contingency plans do we have if primary approach fails?</em></li>
+                </ul>
+
+                <h4 style="margin-bottom: 0.75rem;">Human Actions:</h4>
+                <div class="grid-3" style="margin-bottom: 1rem;">
+                    <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">📋</div>
+                        <strong>Risk Register</strong>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">Document top 3 risks for each candidate with mitigation plans</p>
+                    </div>
+                    <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🚦</div>
+                        <strong>Go/No-Go</strong>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">Explicitly decide if each passes stress test</p>
+                    </div>
+                    <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🔄</div>
+                        <strong>Backup Plan</strong>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">Identify pivot options if primary choice hits blockers</p>
+                    </div>
+                </div>
+
+                <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px;">
+                    <strong>Output:</strong> Validated ranking with risk assessment; <span class="badge badge-success">2-3 candidates confirmed as viable</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION: Phase 6 -->
+    <section id="phase-6">
+        <div class="section-container">
+            <div class="section-header">
+                <div class="section-phase-badge" style="background: var(--phase-6);">
+                    <span>PHASE 6</span>
+                </div>
+                <h2 class="section-title">Final Human Decision</h2>
+                <p class="section-subtitle">Intentionally AI-free — the final decision must be a human one</p>
+            </div>
+
+            <!-- Objective -->
+            <div class="card" style="border-left: 4px solid var(--phase-6);">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #fce7f3; color: var(--phase-6);">🎯</span>
+                    Objective
+                </h3>
+                <p>Make the final sub-topic selection through deliberate human judgment, synthesizing all AI-assisted analysis with team preferences, instincts, and strategic considerations.</p>
+            </div>
+
+            <!-- AI-Free Notice -->
+            <div class="card mt-3" style="background: linear-gradient(135deg, #fdf2f8, #fce7f3); border: 2px solid var(--phase-6);">
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <div style="font-size: 3rem;">🧠</div>
+                    <div>
+                        <h4 style="color: var(--phase-6); margin-bottom: 0.25rem;">This Phase is Intentionally AI-Free</h4>
+                        <p style="color: var(--text-secondary);">After extensive AI-assisted exploration, the final decision must be a human one. No LLMs are used in Phase 6.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Decision Protocol -->
+            <h3 style="margin: 2rem 0 1rem; color: var(--text-primary);">6.1 Decision Protocol</h3>
+
+            <!-- Step 6.1.1 -->
+            <div class="card">
+                <h4 class="card-title">
+                    <span class="card-icon" style="background: #ede9fe; color: var(--phase-1);">👤</span>
+                    Step 6.1.1: Individual Reflection (30 minutes, async)
+                </h4>
+                <p class="mb-2">Each team member independently answers:</p>
+                <div class="grid-2">
+                    <div style="background: var(--bg-primary); padding: 1rem; border-radius: 8px;">
+                        <div style="font-size: 1.25rem; margin-bottom: 0.5rem;">🏆</div>
+                        <p style="font-size: 0.9rem;">Which sub-topic do I believe gives us the <strong>best chance of success</strong>?</p>
+                    </div>
+                    <div style="background: var(--bg-primary); padding: 1rem; border-radius: 8px;">
+                        <div style="font-size: 1.25rem; margin-bottom: 0.5rem;">❤️</div>
+                        <p style="font-size: 0.9rem;">Which sub-topic am I <strong>most personally excited</strong> about?</p>
+                    </div>
+                    <div style="background: var(--bg-primary); padding: 1rem; border-radius: 8px;">
+                        <div style="font-size: 1.25rem; margin-bottom: 0.5rem;">🎤</div>
+                        <p style="font-size: 0.9rem;">Which sub-topic would I be <strong>proudest to present</strong>?</p>
+                    </div>
+                    <div style="background: var(--bg-primary); padding: 1rem; border-radius: 8px;">
+                        <div style="font-size: 1.25rem; margin-bottom: 0.5rem;">⚠️</div>
+                        <p style="font-size: 0.9rem;">What is my <strong>biggest remaining concern</strong>?</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 6.1.2 -->
+            <div class="card mt-3">
+                <h4 class="card-title">
+                    <span class="card-icon" style="background: #cffafe; color: var(--phase-2);">👥</span>
+                    Step 6.1.2: Decision Meeting (60 minutes, synchronous)
+                </h4>
+                
+                <!-- Meeting Agenda Visual -->
+                <div style="background: var(--bg-primary); border-radius: 12px; padding: 1.5rem; margin-top: 1rem;">
+                    <h5 style="text-align: center; color: var(--accent-primary); margin-bottom: 1.5rem;">DECISION MEETING AGENDA</h5>
+                    
+                    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                        <div style="display: flex; align-items: center; gap: 1rem; background: var(--bg-secondary); padding: 1rem; border-radius: 8px;">
+                            <div style="min-width: 60px; text-align: center; font-weight: 700; color: var(--phase-1);">10 min</div>
+                            <div style="flex: 1;">Each member shares individual reflection</div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 1rem; background: var(--bg-secondary); padding: 1rem; border-radius: 8px;">
+                            <div style="min-width: 60px; text-align: center; font-weight: 700; color: var(--phase-2);">15 min</div>
+                            <div style="flex: 1;">Discuss areas of alignment and divergence</div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 1rem; background: var(--bg-secondary); padding: 1rem; border-radius: 8px;">
+                            <div style="min-width: 60px; text-align: center; font-weight: 700; color: var(--phase-3);">15 min</div>
+                            <div style="flex: 1;">Debate: strongest argument FOR and AGAINST each</div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 1rem; background: var(--bg-secondary); padding: 1rem; border-radius: 8px;">
+                            <div style="min-width: 60px; text-align: center; font-weight: 700; color: var(--phase-4);">10 min</div>
+                            <div style="flex: 1;">"If we had to decide in 60 seconds, what would we pick?" — capture instinctive reactions</div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 1rem; background: var(--bg-secondary); padding: 1rem; border-radius: 8px;">
+                            <div style="min-width: 60px; text-align: center; font-weight: 700; color: var(--phase-6);">10 min</div>
+                            <div style="flex: 1;"><strong>Final decision and commitment</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 6.1.3 -->
+            <div class="card mt-3">
+                <h4 class="card-title">
+                    <span class="card-icon" style="background: #d1fae5; color: var(--phase-3);">📝</span>
+                    Step 6.1.3: Decision Documentation
+                </h4>
+                <p class="mb-3">We will document:</p>
+                
+                <div class="grid-2" style="gap: 1rem;">
+                    <div style="background: linear-gradient(135deg, var(--phase-6), #db2777); color: white; padding: 1.25rem; border-radius: 12px;">
+                        <h5 style="margin-bottom: 0.5rem;">🎯 The Decision</h5>
+                        <p style="font-size: 0.9rem; opacity: 0.9;">Selected sub-topic</p>
+                    </div>
+                    <div style="background: linear-gradient(135deg, var(--phase-3), #059669); color: white; padding: 1.25rem; border-radius: 12px;">
+                        <h5 style="margin-bottom: 0.5rem;">💡 The Rationale</h5>
+                        <p style="font-size: 0.9rem; opacity: 0.9;">Top 3 reasons for selection</p>
+                    </div>
+                    <div style="background: linear-gradient(135deg, var(--phase-5), #dc2626); color: white; padding: 1.25rem; border-radius: 12px;">
+                        <h5 style="margin-bottom: 0.5rem;">⚠️ Risks Acknowledged</h5>
+                        <p style="font-size: 0.9rem; opacity: 0.9;">Known challenges we're accepting</p>
+                    </div>
+                    <div style="background: linear-gradient(135deg, var(--phase-4), #d97706); color: white; padding: 1.25rem; border-radius: 12px;">
+                        <h5 style="margin-bottom: 0.5rem;">🔄 The Pivot Option</h5>
+                        <p style="font-size: 0.9rem; opacity: 0.9;">What we will do if this doesn't work</p>
+                    </div>
+                </div>
+
+                <div style="background: var(--bg-primary); padding: 1rem; border-radius: 8px; margin-top: 1rem;">
+                    <h5 style="color: var(--text-secondary); margin-bottom: 0.5rem;">📋 Dissent Record</h5>
+                    <p style="font-size: 0.9rem; color: var(--text-muted);">If any member disagreed, their reasoning is documented</p>
+                </div>
+            </div>
+
+            <!-- Human Checkpoint #6 -->
+            <div class="checkpoint" style="background: linear-gradient(135deg, #fdf2f8, #fce7f3); border-left-color: var(--phase-6);">
+                <div class="checkpoint-header">
+                    <div class="checkpoint-icon" style="background: var(--phase-6);">✓</div>
+                    <div>
+                        <div class="checkpoint-title">Human Checkpoint #6 (Final)</div>
+                    </div>
+                </div>
+                
+                <h4 style="margin-bottom: 0.75rem;">Gate Questions:</h4>
+                <ul class="styled-list" style="margin-bottom: 1rem;">
+                    <li><em>Are all three team members genuinely committed to this choice?</em></li>
+                    <li><em>Have we avoided "analysis paralysis" and made a timely decision?</em></li>
+                    <li><em>Can we articulate why we chose this over alternatives?</em></li>
+                    <li><em>Are we ready to defend this choice to our professor?</em></li>
+                </ul>
+
+                <div style="background: var(--bg-secondary); padding: 1.25rem; border-radius: 8px; text-align: center;">
+                    <div style="font-size: 2rem; margin-bottom: 0.5rem;">🎉</div>
+                    <strong style="font-size: 1.1rem;">Output:</strong> 
+                    <span style="display: block; margin-top: 0.5rem; font-size: 1.1rem; color: var(--phase-6);">Final sub-topic selection with documented rationale, ready for project kickoff</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION: Summary (LLM Ecosystem, Tools, Checkpoints) -->
+    <section id="summary">
+        <div class="section-container">
+            <div class="section-header">
+                <h2 class="section-title">Summary: LLM and Tool Ecosystem</h2>
+                <p class="section-subtitle">A comprehensive view of our multi-LLM strategy and supporting tools</p>
+            </div>
+
+            <!-- LLM Selection Strategy -->
+            <div class="card">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #dbeafe; color: #2563eb;">🤖</span>
+                    LLM Selection Strategy
+                </h3>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Phase</th>
+                                <th>Primary LLM Need</th>
+                                <th>Recommended Type</th>
+                                <th>Example Models</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="badge" style="background: var(--phase-1); color: white;">1 - Diverge</span></td>
+                                <td>Breadth, creativity</td>
+                                <td>General/Creative</td>
+                                <td>Claude Opus 4.5, GPT-5.2</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge" style="background: var(--phase-2); color: white;">2 - Cluster</span></td>
+                                <td>Organization, filtering</td>
+                                <td>Analytical</td>
+                                <td>Claude Opus 4.5, GPT-5.2</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge" style="background: var(--phase-3); color: white;">3 - Research</span></td>
+                                <td>Grounded information</td>
+                                <td>Research-focused</td>
+                                <td>Perplexity, Claude Opus 4.5</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge" style="background: var(--phase-4); color: white;">4 - Compare</span></td>
+                                <td>Reasoning, trade-offs</td>
+                                <td>Reasoning-heavy</td>
+                                <td>Claude Opus 4.5, GPT-5.2</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge" style="background: var(--phase-5); color: white;">5 - Stress Test</span></td>
+                                <td>Adversarial thinking</td>
+                                <td>Critical/Technical</td>
+                                <td>Claude Opus 4.5, GPT-5.2</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge" style="background: var(--phase-6); color: white;">6 - Decide</span></td>
+                                <td>None</td>
+                                <td>Human Only</td>
+                                <td>—</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Multi-LLM Strategy Rationale -->
+            <div class="card mt-3">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #fef3c7; color: #d97706;">💡</span>
+                    Multi-LLM Strategy Rationale
+                </h3>
+                <p class="mb-3">We may use <strong>2-3 different LLMs</strong> for the following reasons:</p>
+                <div class="grid-3">
+                    <div style="background: var(--bg-primary); padding: 1.25rem; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 2rem; margin-bottom: 0.75rem;">🔄</div>
+                        <h4 style="color: var(--text-primary); margin-bottom: 0.5rem;">Cross-validation</h4>
+                        <p style="font-size: 0.9rem; color: var(--text-secondary);">Different models have different training data and biases; comparing outputs increases reliability</p>
+                    </div>
+                    <div style="background: var(--bg-primary); padding: 1.25rem; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 2rem; margin-bottom: 0.75rem;">🎯</div>
+                        <h4 style="color: var(--text-primary); margin-bottom: 0.5rem;">Specialization</h4>
+                        <p style="font-size: 0.9rem; color: var(--text-secondary);">Some models (e.g., Perplexity) are better at web-grounded research; others at nuanced reasoning</p>
+                    </div>
+                    <div style="background: var(--bg-primary); padding: 1.25rem; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 2rem; margin-bottom: 0.75rem;">🛡️</div>
+                        <h4 style="color: var(--text-primary); margin-bottom: 0.5rem;">Hedge Against Blind Spots</h4>
+                        <p style="font-size: 0.9rem; color: var(--text-secondary);">If two models agree on a risk, we take it more seriously</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Non-LLM Tool Stack -->
+            <div class="card mt-3">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #d1fae5; color: #059669;">🔧</span>
+                    Non-LLM Tool Stack
+                </h3>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Tools</th>
+                                <th>Integration with LLMs</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Search</strong></td>
+                                <td>Google, Google Scholar</td>
+                                <td>Validate LLM claims; find sources LLMs miss</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Academic</strong></td>
+                                <td>SSRN, arXiv, JSTOR</td>
+                                <td>Deep-dive on topics LLMs surface</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Data Discovery</strong></td>
+                                <td>Kaggle, UCI ML Repository, GitHub</td>
+                                <td>Verify data availability claims</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Industry</strong></td>
+                                <td>Gartner, McKinsey, Celent</td>
+                                <td>Ground LLM outputs in real market data</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Technical</strong></td>
+                                <td>GitHub, Stack Overflow</td>
+                                <td>Assess implementation feasibility</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Collaboration</strong></td>
+                                <td>Google Docs, Miro</td>
+                                <td>Document and visualize LLM outputs</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Spreadsheets</strong></td>
+                                <td>Google Sheets</td>
+                                <td>Scoring matrices, quantitative comparison</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Human Decision Checkpoints Summary -->
+            <div class="card mt-3">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: var(--accent-light); color: var(--accent-primary);">✓</span>
+                    Human Decision Checkpoints: Summary
+                </h3>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Checkpoint</th>
+                                <th>Phase</th>
+                                <th>Key Human Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>#0</strong></td>
+                                <td><span class="badge" style="background: var(--phase-0); color: white;">Foundational</span></td>
+                                <td>Establish criteria before AI engagement</td>
+                            </tr>
+                            <tr>
+                                <td><strong>#1</strong></td>
+                                <td><span class="badge" style="background: var(--phase-1); color: white;">Diverge</span></td>
+                                <td>Add human knowledge; flag superficial suggestions</td>
+                            </tr>
+                            <tr>
+                                <td><strong>#2</strong></td>
+                                <td><span class="badge" style="background: var(--phase-2); color: white;">Cluster</span></td>
+                                <td>Override LLM groupings; apply elimination criteria</td>
+                            </tr>
+                            <tr>
+                                <td><strong>#3</strong></td>
+                                <td><span class="badge" style="background: var(--phase-3); color: white;">Research</span></td>
+                                <td>Verify sources; cross-check LLM claims</td>
+                            </tr>
+                            <tr>
+                                <td><strong>#4</strong></td>
+                                <td><span class="badge" style="background: var(--phase-4); color: white;">Compare</span></td>
+                                <td>Independent scoring; calibration discussion</td>
+                            </tr>
+                            <tr>
+                                <td><strong>#5</strong></td>
+                                <td><span class="badge" style="background: var(--phase-5); color: white;">Stress Test</span></td>
+                                <td>Conduct technical spikes; build risk register</td>
+                            </tr>
+                            <tr>
+                                <td><strong>#6</strong></td>
+                                <td><span class="badge" style="background: var(--phase-6); color: white;">Decide</span></td>
+                                <td>AI-free final decision meeting</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Illustrative Timeline -->
+            <div class="card mt-4">
+                <h3 class="card-title">
+                    <span class="card-icon" style="background: #ede9fe; color: var(--phase-1);">📅</span>
+                    Illustrative Timeline (3 Days)
+                </h3>
+                
+                <div class="timeline mt-3">
+                    <!-- Day 1 -->
+                    <div class="timeline-item">
+                        <div class="timeline-marker" style="border-color: var(--phase-1);">D1</div>
+                        <div class="timeline-content">
+                            <div class="timeline-week">Day 1</div>
+                            <div class="grid-3" style="gap: 0.75rem; margin-top: 0.75rem;">
+                                <div style="background: var(--bg-primary); padding: 0.75rem; border-radius: 8px; font-size: 0.9rem;">
+                                    <strong style="color: var(--phase-0);">Hour 1-2:</strong> Phase 0 (Foundational Understanding)
+                                </div>
+                                <div style="background: var(--bg-primary); padding: 0.75rem; border-radius: 8px; font-size: 0.9rem;">
+                                    <strong style="color: var(--phase-1);">Hour 3-4:</strong> Phase 1 (Divergent Exploration)
+                                </div>
+                                <div style="background: var(--bg-primary); padding: 0.75rem; border-radius: 8px; font-size: 0.9rem;">
+                                    <strong style="color: var(--accent-primary);">Hour 5:</strong> Human Checkpoint #1, begin Phase 2
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Day 2 -->
+                    <div class="timeline-item">
+                        <div class="timeline-marker" style="border-color: var(--phase-3);">D2</div>
+                        <div class="timeline-content">
+                            <div class="timeline-week">Day 2</div>
+                            <div class="grid-3" style="gap: 0.75rem; margin-top: 0.75rem;">
+                                <div style="background: var(--bg-primary); padding: 0.75rem; border-radius: 8px; font-size: 0.9rem;">
+                                    <strong style="color: var(--phase-2);">Hour 1-2:</strong> Phase 2 (Clustering and Filtering)
+                                </div>
+                                <div style="background: var(--bg-primary); padding: 0.75rem; border-radius: 8px; font-size: 0.9rem;">
+                                    <strong style="color: var(--phase-3);">Hour 3-5:</strong> Phase 3 (Deep-Dive Research)
+                                </div>
+                                <div style="background: var(--bg-primary); padding: 0.75rem; border-radius: 8px; font-size: 0.9rem;">
+                                    <strong style="color: var(--accent-primary);">Hour 5:</strong> Human Checkpoint #2, #3
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Day 3 -->
+                    <div class="timeline-item">
+                        <div class="timeline-marker" style="border-color: var(--phase-6);">D3</div>
+                        <div class="timeline-content">
+                            <div class="timeline-week">Day 3</div>
+                            <div class="grid-4" style="gap: 0.75rem; margin-top: 0.75rem;">
+                                <div style="background: var(--bg-primary); padding: 0.75rem; border-radius: 8px; font-size: 0.9rem;">
+                                    <strong style="color: var(--phase-4);">Hour 1-2:</strong> Phase 4 (Comparative Analysis)
+                                </div>
+                                <div style="background: var(--bg-primary); padding: 0.75rem; border-radius: 8px; font-size: 0.9rem;">
+                                    <strong style="color: var(--phase-5);">Hour 3-4:</strong> Phase 5 (Stress Testing)
+                                </div>
+                                <div style="background: var(--bg-primary); padding: 0.75rem; border-radius: 8px; font-size: 0.9rem;">
+                                    <strong style="color: var(--accent-primary);">Hour 5:</strong> Human Checkpoint #4, #5
+                                </div>
+                                <div style="background: linear-gradient(135deg, var(--phase-6), #db2777); color: white; padding: 0.75rem; border-radius: 8px; font-size: 0.9rem;">
+                                    <strong>Hour 5:</strong> Phase 6 (Final Decision)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timeline Result -->
+                <div style="text-align: center; margin-top: 2rem; padding: 1.5rem; background: linear-gradient(135deg, #fdf2f8, #fce7f3); border-radius: 12px; border: 2px solid var(--phase-6);">
+                    <div style="font-size: 2rem; margin-bottom: 0.5rem;">🎯</div>
+                    <p style="font-size: 1.2rem; font-weight: 600; color: var(--phase-6);">Sub-topic finalized by end of Day 3</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION: Conclusion -->
+    <section id="conclusion">
+        <div class="section-container">
+            <div class="section-header">
+                <h2 class="section-title">Conclusion</h2>
+                <p class="section-subtitle">Using AI as a thinking amplifier, not a decision-maker</p>
+            </div>
+
+            <!-- Main Message -->
+            <div class="card" style="border: 2px solid var(--accent-primary); background: linear-gradient(135deg, var(--bg-secondary), var(--accent-light));">
+                <div style="text-align: center; padding: 1rem;">
+                    <p style="font-size: 1.3rem; color: var(--text-primary); line-height: 1.6;">
+                        This workflow demonstrates our commitment to <strong style="color: var(--accent-primary);">using AI as a thinking amplifier, not a decision-maker</strong>. At every stage, LLMs expand our consideration set, provide structured analysis, and challenge our assumptions — but <strong>humans set the criteria, verify the outputs, and make the final call</strong>.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Three Principles -->
+            <h3 style="margin: 2.5rem 0 1.5rem; text-align: center; color: var(--text-primary);">Our Approach Embodies Three Principles</h3>
+            
+            <div class="grid-3">
+                <div class="card" style="text-align: center; border-top: 4px solid var(--phase-1);">
+                    <div style="width: 80px; height: 80px; background: linear-gradient(135deg, var(--phase-1), #7c3aed); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; color: white; font-size: 2rem;">
+                        🔍
+                    </div>
+                    <h4 style="color: var(--phase-1); margin-bottom: 0.75rem;">AI for Breadth, Humans for Judgment</h4>
+                    <p style="color: var(--text-secondary);">LLMs surface options we'd miss; we evaluate them</p>
+                </div>
+                
+                <div class="card" style="text-align: center; border-top: 4px solid var(--phase-3);">
+                    <div style="width: 80px; height: 80px; background: linear-gradient(135deg, var(--phase-3), #059669); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; color: white; font-size: 2rem;">
+                        ✅
+                    </div>
+                    <h4 style="color: var(--phase-3); margin-bottom: 0.75rem;">Trust but Verify</h4>
+                    <p style="color: var(--text-secondary);">Every LLM output is treated as a hypothesis, not a fact</p>
+                </div>
+                
+                <div class="card" style="text-align: center; border-top: 4px solid var(--phase-4);">
+                    <div style="width: 80px; height: 80px; background: linear-gradient(135deg, var(--phase-4), #d97706); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; color: white; font-size: 2rem;">
+                        📝
+                    </div>
+                    <h4 style="color: var(--phase-4); margin-bottom: 0.75rem;">Documented Reasoning</h4>
+                    <p style="color: var(--text-secondary);">Our decision trail shows how we thought, not just what we chose</p>
+                </div>
+            </div>
+
+            <!-- Broader Impact -->
+            <div class="card mt-4" style="background: var(--bg-primary);">
+                <div style="display: flex; align-items: flex-start; gap: 1.5rem;">
+                    <div style="font-size: 3rem;">💼</div>
+                    <div>
+                        <h4 style="color: var(--text-primary); margin-bottom: 0.75rem;">A Model for Professional Decision-Making</h4>
+                        <p style="color: var(--text-secondary); line-height: 1.7;">
+                            We believe this methodology not only serves this project but also models how AI should be integrated into professional decision-making in finance: as a <strong>powerful assistant that enhances, rather than replaces, human expertise</strong>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Team Credits -->
+            <div style="margin-top: 4rem; text-align: center; padding: 3rem; background: linear-gradient(135deg, var(--bg-secondary), var(--bg-primary)); border-radius: 16px; border: 1px solid var(--border-color);">
+                <p style="font-size: 1rem; color: var(--text-muted); margin-bottom: 1rem;">Submitted by</p>
+                <h3 style="font-size: 1.5rem; color: var(--text-primary); margin-bottom: 0.5rem;">Aditya Tripathi, Vidit, Jyothiswaroop</h3>
+                <p style="color: var(--accent-primary); font-weight: 600; margin-bottom: 2rem;">MAIB Program | AI in Finance</p>
+                
+                <div style="display: inline-block; padding: 1rem 2rem; background: var(--bg-tertiary); border-radius: 8px;">
+                    <p style="font-size: 0.9rem; color: var(--text-muted); font-style: italic;">
+                        This document describes our selection methodology. No sub-topic has been finalized.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Philosophy Reminder -->
+            <div style="margin-top: 3rem; text-align: center;">
+                <div style="display: inline-block; padding: 1.5rem 3rem; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); border-radius: 12px; color: white;">
+                    <p style="font-size: 1.4rem; font-weight: 600; margin: 0;">
+                        AI expands our thinking; humans direct it.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- JavaScript for Navigation & Interactions -->
+    <script>
+        // Scroll progress indicator
+        window.addEventListener('scroll', () => {
+            const scrollTop = document.documentElement.scrollTop;
+            const scrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrollPercent = (scrollTop / scrollHeight) * 100;
+            document.getElementById('scrollIndicator').style.width = scrollPercent + '%';
+        });
+
+        // Active nav link on scroll
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.nav-link');
+
+        const observerOptions = {
+            root: null,
+            rootMargin: '-20% 0px -80% 0px',
+            threshold: 0
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    navLinks.forEach(link => {
+                        link.classList.remove('active');
+                        if (link.getAttribute('href') === '#' + entry.target.id) {
+                            link.classList.add('active');
+                        }
+                    });
+                }
+            });
+        }, observerOptions);
+
+        sections.forEach(section => observer.observe(section));
+
+        // Smooth scroll for nav links
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const targetId = link.getAttribute('href');
+                const targetSection = document.querySelector(targetId);
+                targetSection.scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+
+        // Animate elements on scroll
+        const animateOnScroll = () => {
+            const elements = document.querySelectorAll('.card, .checkpoint, .prompt-card, .timeline-item');
+            elements.forEach(el => {
+                const rect = el.getBoundingClientRect();
+                const isVisible = rect.top < window.innerHeight - 100;
+                if (isVisible) {
+                    el.style.opacity = '1';
+                    el.style.transform = 'translateY(0)';
+                }
+            });
+        };
+
+        window.addEventListener('scroll', animateOnScroll);
+        window.addEventListener('load', animateOnScroll);
+    </script>
+</body>
+</html>
